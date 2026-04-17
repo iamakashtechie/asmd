@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Math Speed Run</title>
+    <style>
+        :root {
+            --win7-bg: linear-gradient(135deg, #a5c9e1 0%, #e4f0f8 100%);
+            --win7-card: rgba(255, 255, 255, 0.6);
+            --win7-border: 1px solid rgba(255, 255, 255, 0.9);
+            --win7-text: #1a1a1a;
+            --win7-shadow: 0 4px 15px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255,255,255,1);
+            
+            --gpt-bg: #343541;
+            --gpt-card: #444654;
+            --gpt-border: 1px solid #565869;
+            --gpt-text: #ececf1;
+            --gpt-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            
+            --success-color: #10a37f;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding-top: 10vh; /* Keeps content at the top so keyboard doesn't hide it */
+            transition: background 0.3s, color 0.3s;
+        }
+
+        /* Light Theme (Windows 7 Aero Inspired) */
+        body.light-theme {
+            background: var(--win7-bg);
+            color: var(--win7-text);
+        }
+        .light-theme .card {
+            background: var(--win7-card);
+            border: var(--win7-border);
+            box-shadow: var(--win7-shadow);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+        .light-theme input, .light-theme select {
+            background: white;
+            border: 1px solid #b9d1ea;
+            color: black;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .light-theme button {
+            background: linear-gradient(to bottom, #f2f6f8 0%, #d8e1e7 50%, #b5c6d0 51%, #e0eff9 100%);
+            border: 1px solid #7092be;
+            color: #1e395b;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        }
+
+        /* Dark Theme (ChatGPT Inspired) */
+        body.dark-theme {
+            background: var(--gpt-bg);
+            color: var(--gpt-text);
+        }
+        .dark-theme .card {
+            background: var(--gpt-card);
+            border: var(--gpt-border);
+            box-shadow: var(--gpt-shadow);
+        }
+        .dark-theme input, .dark-theme select {
+            background: #40414f;
+            border: 1px solid #565869;
+            color: white;
+        }
+        .dark-theme button {
+            background: #10a37f;
+            border: none;
+            color: white;
+            border-radius: 4px;
+        }
+
+        /* Layout & Components */
+        .card {
+            width: 90%;
+            max-width: 400px;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            position: relative;
+        }
+
+        .header {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+        }
+
+        .theme-toggle {
+            cursor: pointer;
+            padding: 8px 12px;
+            border-radius: 4px;
+            font-size: 0.9rem;
+            font-weight: bold;
+        }
+
+        /* Setup Screen */
+        .form-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+        select, input, button {
+            width: 100%;
+            padding: 12px;
+            font-size: 1.1rem;
+            border-radius: 4px;
+            outline: none;
+        }
+        button {
+            cursor: pointer;
+            font-weight: bold;
+            margin-top: 10px;
+            transition: opacity 0.2s;
+        }
+        button:active {
+            opacity: 0.8;
+        }
+
+        /* Game Screen */
+        #game-screen {
+            display: none;
+        }
+        .equation-wrapper {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            font-weight: bold;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        #answer-input {
+            width: 120px;
+            font-size: 2.5rem;
+            text-align: center;
+            font-weight: bold;
+            transition: all 0.1s ease-in-out;
+            padding: 5px;
+            /* Hide arrows on number input */
+            -moz-appearance: textfield;
+        }
+        #answer-input::-webkit-outer-spin-button,
+        #answer-input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        .success-border {
+            border: 4px solid var(--success-color) !important;
+            box-shadow: 0 0 10px var(--success-color) !important;
+        }
+    </style>
+</head>
+<body class="light-theme">
+
+    <div class="header">
+        <button id="theme-btn" class="theme-toggle">🌙 Dark Mode</button>
+    </div>
+
+    <div id="setup-screen" class="card">
+        <h2>Game Setup</h2>
+        <br>
+        <div class="form-group">
+            <label for="digits">Max Digits:</label>
+            <select id="digits">
+                <option value="2">2 Digits</option>
+                <option value="3">3 Digits</option>
+                <option value="4">4 Digits</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="operation">Arithmetic Operation:</label>
+            <select id="operation">
+                <option value="+">Addition (+)</option>
+                <option value="-">Subtraction (-)</option>
+                <option value="*">Multiplication (*)</option>
+                <option value="/">Division (/)</option>
+            </select>
+        </div>
+        <button id="start-btn">OK</button>
+    </div>
+
+    <div id="game-screen" class="card">
+        <div class="equation-wrapper">
+            <span id="num1"></span> 
+            <span id="op"></span> 
+            <span id="num2"></span> 
+            <span>=</span>
+            <input type="tel" id="answer-input" inputmode="numeric" pattern="[0-9]*" autocomplete="off">
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const themeBtn = document.getElementById('theme-btn');
+        const setupScreen = document.getElementById('setup-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const startBtn = document.getElementById('start-btn');
+        const answerInput = document.getElementById('answer-input');
+        
+        const elNum1 = document.getElementById('num1');
+        const elOp = document.getElementById('op');
+        const elNum2 = document.getElementById('num2');
+
+        // State Variables
+        let maxDigits = 2;
+        let operation = '+';
+        let currentAnswer = 0;
+        let isProcessingSuccess = false;
+
+        // Theme Toggle Logic
+        themeBtn.addEventListener('click', () => {
+            const body = document.body;
+            if (body.classList.contains('light-theme')) {
+                body.classList.replace('light-theme', 'dark-theme');
+                themeBtn.innerText = '☀️ Light Mode';
+            } else {
+                body.classList.replace('dark-theme', 'light-theme');
+                themeBtn.innerText = '🌙 Dark Mode';
+            }
+        });
+
+        // Start Game
+        startBtn.addEventListener('click', () => {
+            maxDigits = parseInt(document.getElementById('digits').value);
+            operation = document.getElementById('operation').value;
+            
+            setupScreen.style.display = 'none';
+            gameScreen.style.display = 'block';
+            
+            generateProblem();
+            
+            // Focus immediately so keyboard pops up based on button click interaction
+            answerInput.focus();
+        });
+
+        // Generate Random Number helper
+        function getRandomInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        // Generate Problem Logic
+        function generateProblem() {
+            let min = Math.pow(10, maxDigits - 1); // e.g., maxDigits 2 -> min 10
+            let max = Math.pow(10, maxDigits) - 1; // e.g., maxDigits 2 -> max 99
+
+            let n1 = getRandomInt(min, max);
+            let n2 = getRandomInt(min, max);
+
+            switch (operation) {
+                case '+':
+                    currentAnswer = n1 + n2;
+                    break;
+                case '-':
+                    // Ensure n1 is larger so we don't get negative answers
+                    if (n2 > n1) { [n1, n2] = [n2, n1]; }
+                    currentAnswer = n1 - n2;
+                    break;
+                case '*':
+                    // Limit multiplication size slightly so it's readable
+                    if(maxDigits >= 3) {
+                        n2 = getRandomInt(10, 99); // scale down multiplier for 3-4 digits
+                    }
+                    currentAnswer = n1 * n2;
+                    break;
+                case '/':
+                    // For clean division: generate answer and n2 first, calculate n1
+                    currentAnswer = getRandomInt(2, max);
+                    n1 = currentAnswer * n2;
+                    break;
+            }
+
+            // Render text
+            elNum1.innerText = n1;
+            elOp.innerText = operation;
+            elNum2.innerText = n2;
+
+            // Clear input for new problem
+            answerInput.value = '';
+        }
+
+        // Validate Input on Keystroke
+        answerInput.addEventListener('input', (e) => {
+            // Ignore keystrokes if currently showing the green border pause
+            if (isProcessingSuccess) return;
+
+            const userValue = parseInt(e.target.value);
+
+            if (userValue === currentAnswer) {
+                // Correct!
+                isProcessingSuccess = true;
+                answerInput.classList.add('success-border');
+                
+                // Clear the value so user doesn't accidentally type for next problem
+                answerInput.value = ''; 
+
+                setTimeout(() => {
+                    answerInput.classList.remove('success-border');
+                    generateProblem();
+                    isProcessingSuccess = false;
+                    // Ensure focus stays
+                    answerInput.focus();
+                }, 500); // Wait 0.5 seconds
+            }
+        });
+
+        // Backup safeguard to ensure keyboard doesn't drop
+        answerInput.addEventListener('blur', () => {
+            // Only force focus back if the game is active
+            if (gameScreen.style.display === 'block') {
+                setTimeout(() => answerInput.focus(), 10);
+            }
+        });
+    </script>
+</body>
+</html>
